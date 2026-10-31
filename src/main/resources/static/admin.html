@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><h1>🛠️ Admin Dashboard</h1>
+  <div class="who"><span id="who"></span><button class="ghost small" onclick="logout()">Log out</button></div></header>
+<main>
+  <div class="stats">
+    <div class="stat"><b id="s-total">–</b><span>Total</span></div>
+    <div class="stat"><b id="s-submitted" style="color:var(--s-sub)">–</b><span>Submitted</span></div>
+    <div class="stat"><b id="s-inProgress" style="color:var(--s-prog)">–</b><span>In Progress</span></div>
+    <div class="stat"><b id="s-resolved" style="color:var(--s-res)">–</b><span>Resolved</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Complaints</h2>
+    <div class="filters">
+      <div><label>Category</label><select id="f-category" onchange="load()"></select></div>
+      <div><label>Status</label><select id="f-status" onchange="load()"></select></div>
+      <div><button class="light" onclick="load()">Refresh</button></div>
+    </div>
+    <div id="msg" class="msg"></div>
+    <div id="list" style="margin-top:16px"></div>
+  </div>
+</main>
+<script src="/js/app.js"></script>
+<script>
+  if (requireRole('ADMIN')) init();
+
+  async function init() {
+    await fillSelect(document.getElementById('f-category'), '/api/meta/categories', 'All categories');
+    await fillSelect(document.getElementById('f-status'), '/api/meta/statuses', 'All statuses');
+    load();
+  }
+
+  async function load() {
+    const q = new URLSearchParams();
+    const cat = document.getElementById('f-category').value;
+    const st = document.getElementById('f-status').value;
+    if (cat) q.set('category', cat);
+    if (st) q.set('status', st);
+    const list = document.getElementById('list');
+    try {
+      const [items, stats] = await Promise.all([api('/api/admin/complaints?' + q), api('/api/admin/stats')]);
+      for (const k of ['total', 'submitted', 'inProgress', 'resolved']) document.getElementById('s-' + k).textContent = stats[k];
+      list.innerHTML = items.length ? items.map(render).join('') : '<div class="empty">No complaints match the filters.</div>';
+    } catch (err) { showMsg(document.getElementById('msg'), err.message, false); }
+  }
+
+  function render(c) {
+    let actions = '';
+    if (c.status !== 'RESOLVED') {
+      const next = c.status === 'SUBMITTED' ? 'IN_PROGRESS' : 'RESOLVED';
+      const label = c.status === 'SUBMITTED' ? 'Start work (In Progress)' : 'Mark as Resolved';
+      actions = `<div class="actions">
+        <input id="r-${c.id}" placeholder="Remarks for the student (optional)" maxlength="1000">
+        <button class="small" onclick="update(${c.id}, '${next}')">${label}</button>
+        ${c.status === 'SUBMITTED' ? `<button class="small light" onclick="update(${c.id}, 'RESOLVED')">Resolve directly</button>` : ''}
+      </div>`;
+    }
+    return `<div class="complaint">
+      <div class="head"><h3>#${c.id} · ${esc(c.title)}</h3><span class="badge ${c.status}">${esc(c.statusLabel)}</span></div>
+      <div class="meta">${esc(c.categoryLabel)} · ${esc(c.location)} · by ${esc(c.studentName)} (${esc(c.studentRollNumber)}) · ${fmt(c.createdAt)}</div>
+      <p>${esc(c.description)}</p>
+      ${c.adminRemarks ? '<div class="remarks"><b>Remarks:</b> ' + esc(c.adminRemarks) + '</div>' : ''}
+      ${actions}</div>`;
+  }
+
+  async function update(id, status) {
+    const remarks = document.getElementById('r-' + id).value;
+    try {
+      await api('/api/admin/complaints/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status, remarks }) });
+      clearMsg(document.getElementById('msg'));
+      load();
+    } catch (err) { showMsg(document.getElementById('msg'), err.message, false); }
+  }
+</script>
+</body>
+</html>

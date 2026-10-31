@@ -1,0 +1,45 @@
+package com.smartcampus.complaint.controller;
+
+import com.smartcampus.complaint.dto.ComplaintResponse;
+import com.smartcampus.complaint.dto.StatsResponse;
+import com.smartcampus.complaint.dto.StatusUpdateRequest;
+import com.smartcampus.complaint.model.Category;
+import com.smartcampus.complaint.model.Status;
+import com.smartcampus.complaint.service.ComplaintService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/** Admin dashboard endpoints (role ADMIN enforced by AuthInterceptor). */
+@RestController
+@RequestMapping("/api/admin")
+public class AdminController {
+
+    private final ComplaintService complaintService;
+
+    public AdminController(ComplaintService complaintService) {
+        this.complaintService = complaintService;
+    }
+
+    @GetMapping("/complaints")
+    public List<ComplaintResponse> list(@RequestParam(required = false) Category category,
+                                        @RequestParam(required = false) Status status) {
+        return complaintService.search(category, status).stream().map(ComplaintResponse::from).toList();
+    }
+
+    @GetMapping("/complaints/{id}")
+    public ComplaintResponse get(@PathVariable Long id) {
+        return ComplaintResponse.from(complaintService.getById(id));
+    }
+
+    @PatchMapping("/complaints/{id}/status")
+    public ComplaintResponse updateStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdateRequest req) {
+        return ComplaintResponse.from(complaintService.updateStatus(id, req.status(), req.remarks()));
+    }
+
+    @GetMapping("/stats")
+    public StatsResponse stats() {
+        return complaintService.stats();
+    }
+}

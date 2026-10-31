@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Campus Complaint System</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="top"><h1>🎓 Smart Campus Complaint Management System</h1></header>
+<main style="max-width:480px">
+  <div class="card">
+    <div class="tabs">
+      <button id="t-login" class="active" onclick="show('login')">Student login</button>
+      <button id="t-register" onclick="show('register')">Register</button>
+      <button id="t-admin" onclick="show('admin')">Admin</button>
+    </div>
+
+    <form id="login" onsubmit="return doLogin(event,'/api/auth/student/login','login','/student.html')">
+      <label>Email</label><input name="identifier" type="email" required>
+      <label>Password</label><input name="password" type="password" required>
+      <div style="margin-top:16px"><button>Log in</button></div>
+      <div class="msg" id="m-login"></div>
+    </form>
+
+    <form id="register" style="display:none" onsubmit="return doRegister(event)">
+      <label>Full name</label><input name="name" required maxlength="100">
+      <label>Roll number</label><input name="rollNumber" required maxlength="30">
+      <label>Email</label><input name="email" type="email" required>
+      <label>Password <span class="hint">(min 6 characters)</span></label><input name="password" type="password" minlength="6" required>
+      <div style="margin-top:16px"><button>Create account</button></div>
+      <div class="msg" id="m-register"></div>
+    </form>
+
+    <form id="admin" style="display:none" onsubmit="return doLogin(event,'/api/auth/admin/login','admin','/admin.html')">
+      <label>Username</label><input name="identifier" required>
+      <label>Password</label><input name="password" type="password" required>
+      <div style="margin-top:16px"><button>Admin log in</button></div>
+      <div class="msg" id="m-admin"></div>
+    </form>
+  </div>
+</main>
+<script src="/js/app.js"></script>
+<script>
+  const s = Session.get();
+  if (s) location.href = s.role === 'ADMIN' ? '/admin.html' : '/student.html';
+
+  function show(name) {
+    ['login', 'register', 'admin'].forEach(n => {
+      document.getElementById(n).style.display = n === name ? '' : 'none';
+      document.getElementById('t-' + n).classList.toggle('active', n === name);
+    });
+  }
+
+  async function doLogin(e, url, key, next) {
+    e.preventDefault();
+    const msg = document.getElementById('m-' + key);
+    clearMsg(msg);
+    try {
+      const data = Object.fromEntries(new FormData(e.target));
+      Session.save(await api(url, { method: 'POST', body: JSON.stringify(data) }));
+      location.href = next;
+    } catch (err) { showMsg(msg, err.message, false); }
+    return false;
+  }
+
+  async function doRegister(e) {
+    e.preventDefault();
+    const msg = document.getElementById('m-register');
+    clearMsg(msg);
+    try {
+      const data = Object.fromEntries(new FormData(e.target));
+      await api('/api/students/register', { method: 'POST', body: JSON.stringify(data) });
+      e.target.reset();
+      show('login');
+      showMsg(document.getElementById('m-login'), 'Account created. Please log in.', true);
+    } catch (err) { showMsg(msg, err.message, false); }
+    return false;
+  }
+</script>
+</body>
+</html>

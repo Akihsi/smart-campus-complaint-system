@@ -1,0 +1,44 @@
+target/
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+*.log
+# Maven build output
+target/
+!.mvn/wrapper/maven-wrapper.jar
+dependency-reduced-pom.xml
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+.factorypath
+.springBeans
+
+# IntelliJ / VS Code
+.idea/
+*.iml
+*.iws
+.vscode/
+
+# macOS
+.DS_Store
+._*
+
+# Logs
+*.log
+logs/
+
+# Secrets and local config (keep real DB passwords out of Git)
+.env
+application-local.properties
+application-local.yml
+
+# Temp / backup files
+*.tmp
+*.bak
+*.swp
