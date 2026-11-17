@@ -83,3 +83,89 @@ git checkout -b feature/student-module      # one feature branch per backlog ite
 
 ## Known V1 limitations
 Sessions are in memory (lost on restart); no password reset; no email notifications; no file attachments.
+
+## File Structure
+
+```
+smart-campus-complaint-system
+├─ README.md
+├─ docs
+│  └─ schema.sql
+├─ pom.xml
+└─ src
+   ├─ main
+   │  ├─ java
+   │  │  └─ com
+   │  │     └─ smartcampus
+   │  │        └─ complaint
+   │  │           ├─ SmartCampusApplication.java
+   │  │           ├─ config
+   │  │           │  ├─ DataInitializer.java
+   │  │           │  └─ WebConfig.java
+   │  │           ├─ controller
+   │  │           │  ├─ AdminController.java
+   │  │           │  ├─ AuthController.java
+   │  │           │  ├─ ComplaintController.java
+   │  │           │  ├─ MetaController.java
+   │  │           │  └─ StudentController.java
+   │  │           ├─ dto
+   │  │           │  ├─ ComplaintRequest.java
+   │  │           │  ├─ ComplaintResponse.java
+   │  │           │  ├─ LoginRequest.java
+   │  │           │  ├─ LoginResponse.java
+   │  │           │  ├─ RegisterRequest.java
+   │  │           │  ├─ StatsResponse.java
+   │  │           │  ├─ StatusUpdateRequest.java
+   │  │           │  └─ StudentResponse.java
+   │  │           ├─ exception
+   │  │           │  ├─ AccessDeniedException.java
+   │  │           │  ├─ AuthenticationFailedException.java
+   │  │           │  ├─ DuplicateResourceException.java
+   │  │           │  ├─ GlobalExceptionHandler.java
+   │  │           │  ├─ InvalidOperationException.java
+   │  │           │  └─ ResourceNotFoundException.java
+   │  │           ├─ model
+   │  │           │  ├─ Admin.java
+   │  │           │  ├─ Category.java
+   │  │           │  ├─ Complaint.java
+   │  │           │  ├─ Status.java
+   │  │           │  └─ Student.java
+   │  │           ├─ repository
+   │  │           │  ├─ AdminRepository.java
+   │  │           │  ├─ ComplaintRepository.java
+   │  │           │  └─ StudentRepository.java
+   │  │           ├─ security
+   │  │           │  ├─ AuthInterceptor.java
+   │  │           │  └─ AuthService.java
+   │  │           └─ service
+   │  │              ├─ AdminService.java
+   │  │              ├─ ComplaintService.java
+   │  │              └─ StudentService.java
+   │  └─ resources
+   │     ├─ application-h2.properties
+   │     ├─ application.properties
+   │     └─ static
+   │        ├─ admin.html
+   │        ├─ css
+   │        │  └─ style.css
+   │        ├─ index.html
+   │        ├─ js
+   │        │  └─ app.js
+   │        └─ student.html
+   └─ test
+      ├─ java
+      │  └─ com
+      │     └─ smartcampus
+      │        └─ complaint
+      │           ├─ controller
+      │           │  └─ ComplaintApiIntegrationTest.java
+      │           ├─ model
+      │           │  ├─ ComplaintTest.java
+      │           │  └─ StatusTest.java
+      │           └─ service
+      │              ├─ ComplaintServiceTest.java
+      │              └─ StudentServiceTest.java
+      └─ resources
+         └─ application.properties
+
+```
