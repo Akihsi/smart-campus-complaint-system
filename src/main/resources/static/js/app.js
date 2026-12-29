@@ -51,3 +51,17 @@ async function fillSelect(select, url, anyLabel) {
   select.innerHTML = (anyLabel ? '<option value="">' + anyLabel + '</option>' : '') +
     items.map(i => '<option value="' + i.value + '">' + esc(i.label) + '</option>').join('');
 }
+
+/* Shows or hides a complaint's status timeline. */
+async function toggleHistory(id, url) {
+  const box = document.getElementById('h-' + id);
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  try {
+    const items = await api(url);
+    box.innerHTML = items.length
+      ? '<ul class="timeline">' + items.map(h =>
+          '<li><b>' + esc(h.statusLabel) + '</b> <span class="hint">' + fmt(h.changedAt) + '</span>' +
+          (h.remarks ? '<div>' + esc(h.remarks) + '</div>' : '') + '</li>').join('') + '</ul>'
+      : '<div class="hint">No history was recorded for this complaint.</div>';
+  } catch (err) { box.innerHTML = '<div class="msg err">' + esc(err.message) + '</div>'; }
+}

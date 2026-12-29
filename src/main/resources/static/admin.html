@@ -16,9 +16,18 @@
     <div class="stat"><b id="s-resolved" style="color:var(--s-res)">–</b><span>Resolved</span></div>
   </div>
 
+  <div class="charts">
+    <div class="card"><h2>By category</h2><div id="c-category"></div></div>
+    <div class="card"><h2>By priority</h2><div id="c-priority"></div></div>
+  </div>
+
   <div class="card">
     <h2>Complaints</h2>
     <div class="filters">
+      <div><label for="f-q">Search</label><input id="f-q" type="search" placeholder="Title, location, name, roll no." oninput="searchSoon()"></div>
+      <div><label for="f-sort">Sort by</label><select id="f-sort" onchange="load()">
+        <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Most urgent first</option>
+      </select></div>
       <div><label>Category</label><select id="f-category" onchange="load()"></select></div>
       <div><label>Status</label><select id="f-status" onchange="load()"></select></div>
       <div><button class="light" onclick="load()">Refresh</button></div>
@@ -37,17 +46,41 @@
     load();
   }
 
+  let timer, latest = 0;
+  function searchSoon() { clearTimeout(timer); timer = setTimeout(load, 300); }
+
+  function chart(id, rows) {
+    const max = Math.max(1, ...rows.map(r => r.count));
+    document.getElementById(id).innerHTML = rows.map(r =>
+      `<div class="bar"><span>${esc(r.label)}</span><span class="track"><span class="fill ${r.value}" style="width:${100 * r.count / max}%"></span></span><b>${r.count}</b></div>`).join('');
+  }
+
+  async function setPriority(id, priority) {
+    try {
+      await api('/api/admin/complaints/' + id + '/priority', { method: 'PATCH', body: JSON.stringify({ priority }) });
+      clearMsg(document.getElementById('msg'));
+      load();
+    } catch (err) { showMsg(document.getElementById('msg'), err.message, false); }
+  }
+
   async function load() {
+    const request = ++latest;
     const q = new URLSearchParams();
     const cat = document.getElementById('f-category').value;
     const st = document.getElementById('f-status').value;
     if (cat) q.set('category', cat);
     if (st) q.set('status', st);
+    const keyword = document.getElementById('f-q').value.trim();
+    if (keyword) q.set('q', keyword);
+    q.set('sort', document.getElementById('f-sort').value);
     const list = document.getElementById('list');
     try {
       const [items, stats] = await Promise.all([api('/api/admin/complaints?' + q), api('/api/admin/stats')]);
+      if (request !== latest) return; // a newer search has replaced this one
+      chart('c-category', stats.byCategory);
+      chart('c-priority', stats.byPriority);
       for (const k of ['total', 'submitted', 'inProgress', 'resolved']) document.getElementById('s-' + k).textContent = stats[k];
-      list.innerHTML = items.length ? items.map(render).join('') : '<div class="empty">No complaints match the filters.</div>';
+      list.innerHTML = items.length ? items.map(render).join('') : '<div class="empty">No complaints match your search and filters.</div>';
     } catch (err) { showMsg(document.getElementById('msg'), err.message, false); }
   }
 
@@ -57,17 +90,22 @@
       const next = c.status === 'SUBMITTED' ? 'IN_PROGRESS' : 'RESOLVED';
       const label = c.status === 'SUBMITTED' ? 'Start work (In Progress)' : 'Mark as Resolved';
       actions = `<div class="actions">
+        <select aria-label="Priority" onchange="setPriority(${c.id}, this.value)">
+          ${['LOW', 'MEDIUM', 'URGENT'].map(p => `<option value="${p}"${p === c.priority ? ' selected' : ''}>${p[0] + p.slice(1).toLowerCase()} priority</option>`).join('')}
+        </select>
         <input id="r-${c.id}" placeholder="Remarks for the student (optional)" maxlength="1000">
         <button class="small" onclick="update(${c.id}, '${next}')">${label}</button>
         ${c.status === 'SUBMITTED' ? `<button class="small light" onclick="update(${c.id}, 'RESOLVED')">Resolve directly</button>` : ''}
       </div>`;
     }
     return `<div class="complaint">
-      <div class="head"><h3>#${c.id} · ${esc(c.title)}</h3><span class="badge ${c.status}">${esc(c.statusLabel)}</span></div>
+      <div class="head"><h3>#${c.id} · ${esc(c.title)}</h3><span class="badges"><span class="badge ${c.priority}">${esc(c.priorityLabel)}</span><span class="badge ${c.status}">${esc(c.statusLabel)}</span></span></div>
       <div class="meta">${esc(c.categoryLabel)} · ${esc(c.location)} · by ${esc(c.studentName)} (${esc(c.studentRollNumber)}) · ${fmt(c.createdAt)}</div>
       <p>${esc(c.description)}</p>
       ${c.adminRemarks ? '<div class="remarks"><b>Remarks:</b> ' + esc(c.adminRemarks) + '</div>' : ''}
-      ${actions}</div>`;
+      ${actions}
+      <div class="actions"><button class="small light" onclick="toggleHistory(${c.id}, '/api/admin/complaints/${c.id}/history')">Status history</button></div>
+      <div id="h-${c.id}"></div></div>`;
   }
 
   async function update(id, status) {

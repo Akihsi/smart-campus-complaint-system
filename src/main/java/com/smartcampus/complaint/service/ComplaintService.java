@@ -6,13 +6,19 @@ import com.smartcampus.complaint.exception.InvalidOperationException;
 import com.smartcampus.complaint.exception.ResourceNotFoundException;
 import com.smartcampus.complaint.model.Category;
 import com.smartcampus.complaint.model.Complaint;
+import com.smartcampus.complaint.model.Priority;
+import com.smartcampus.complaint.model.StatusHistory;
 import com.smartcampus.complaint.model.Status;
 import com.smartcampus.complaint.model.Student;
 import com.smartcampus.complaint.repository.ComplaintRepository;
+import com.smartcampus.complaint.repository.StatusHistoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @Transactional
@@ -21,7 +27,11 @@ public class ComplaintService {
     private final ComplaintRepository complaints;
     private final StudentService students;
 
-    public ComplaintService(ComplaintRepository complaints, StudentService students) {
+    private final StatusHistoryRepository history;
+
+    public ComplaintService(ComplaintRepository complaints, StudentService students,
+                            StatusHistoryRepository history) {
+        this.history = history;
         this.complaints = complaints;
         this.students = students;
     }
@@ -32,7 +42,10 @@ public class ComplaintService {
         Student student = students.getById(studentId);
         Complaint complaint = new Complaint(
                 req.title().trim(), req.description().trim(), req.category(), req.location().trim(), student);
-        return complaints.save(complaint);
+        complaint.changePriority(req.priority());
+        Complaint saved = complaints.save(complaint);
+        history.save(new StatusHistory(saved, Status.SUBMITTED, null));
+        return saved;
     }
 
     /** Student: complaint history (newest first). */
@@ -54,7 +67,47 @@ public class ComplaintService {
     /** Admin: all complaints, optionally filtered by category and/or status. */
     @Transactional(readOnly = true)
     public List<Complaint> search(Category category, Status status) {
-        return complaints.search(category, status);
+        return search(category, status, null, null);
+    }
+
+    /**
+     * Admin: filter, keyword search and sort.
+     * sort is "newest" (default), "oldest" or "priority" (most urgent first).
+     */
+    @Transactional(readOnly = true)
+    public List<Complaint> search(Category category, Status status, String keyword, String sort) {
+        String term = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
+        String escaped = term.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        List<Complaint> found = complaints.search(category, status, "%" + escaped + "%");
+
+        // The query returns newest first.
+        if ("oldest".equals(sort)) {
+            return found.stream()
+                    .sorted(Comparator.comparing(Complaint::getCreatedAt).thenComparing(Complaint::getId))
+                    .toList();
+        }
+        if ("priority".equals(sort)) {
+            return found.stream()
+                    .sorted(Comparator.comparing(Complaint::getPriority, Comparator.reverseOrder()))
+                    .toList();
+        }
+        return found;
+    }
+
+    /** Admin: change how urgent an open complaint is. */
+    public Complaint updatePriority(Long id, Priority priority) {
+        Complaint complaint = getById(id);
+        if (complaint.getStatus() == Status.RESOLVED) {
+            throw new InvalidOperationException("A resolved complaint cannot be changed");
+        }
+        complaint.changePriority(priority);
+        return complaints.save(complaint);
+    }
+
+    /** Timeline, oldest first. Callers must check access to the complaint first. */
+    @Transactional(readOnly = true)
+    public List<StatusHistory> timeline(Long complaintId) {
+        return history.findTimeline(complaintId);
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +124,7 @@ public class ComplaintService {
         } catch (IllegalStateException ex) {
             throw new InvalidOperationException(ex.getMessage());
         }
+        history.save(new StatusHistory(complaint, newStatus, remarks));
         return complaints.save(complaint);
     }
 
@@ -80,7 +134,14 @@ public class ComplaintService {
         long submitted = complaints.countByStatus(Status.SUBMITTED);
         long inProgress = complaints.countByStatus(Status.IN_PROGRESS);
         long resolved = complaints.countByStatus(Status.RESOLVED);
-        return new StatsResponse(submitted + inProgress + resolved, submitted, inProgress, resolved);
+        List<StatsResponse.Count> byCategory = Arrays.stream(Category.values())
+                .map(c -> new StatsResponse.Count(c.name(), c.getLabel(), complaints.countByCategory(c)))
+                .toList();
+        List<StatsResponse.Count> byPriority = Arrays.stream(Priority.values())
+                .map(p -> new StatsResponse.Count(p.name(), p.getLabel(), complaints.countByPriority(p)))
+                .toList();
+        return new StatsResponse(submitted + inProgress + resolved, submitted, inProgress, resolved,
+                byCategory, byPriority);
     }
 
     private void validate(ComplaintRequest req) {

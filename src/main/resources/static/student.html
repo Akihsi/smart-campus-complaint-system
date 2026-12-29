@@ -14,6 +14,11 @@
     <form id="form" onsubmit="return submitComplaint(event)">
       <div class="row">
         <div><label>Category</label><select name="category" id="category" required></select></div>
+        <div><label>Priority</label><select name="priority">
+          <option value="LOW">Low</option><option value="MEDIUM" selected>Medium</option><option value="URGENT">Urgent</option>
+        </select></div>
+      </div>
+      <div>
         <div><label>Location</label><input name="location" required maxlength="150" placeholder="e.g. Block A, Room 204"></div>
       </div>
       <label>Title</label><input name="title" required maxlength="120" placeholder="Short summary">
@@ -43,10 +48,12 @@
       const items = await api('/api/complaints/mine');
       list.innerHTML = items.length ? items.map(c => `
         <div class="complaint">
-          <div class="head"><h3>#${c.id} · ${esc(c.title)}</h3><span class="badge ${c.status}">${esc(c.statusLabel)}</span></div>
+          <div class="head"><h3>#${c.id} · ${esc(c.title)}</h3><span class="badges"><span class="badge ${c.priority}">${esc(c.priorityLabel)}</span><span class="badge ${c.status}">${esc(c.statusLabel)}</span></span></div>
           <div class="meta">${esc(c.categoryLabel)} · ${esc(c.location)} · Submitted ${fmt(c.createdAt)}${c.resolvedAt ? ' · Resolved ' + fmt(c.resolvedAt) : ''}</div>
           <p>${esc(c.description)}</p>
           ${c.adminRemarks ? '<div class="remarks"><b>Admin remarks:</b> ' + esc(c.adminRemarks) + '</div>' : ''}
+          <div class="actions"><button class="small light" onclick="toggleHistory(${c.id}, '/api/complaints/${c.id}/history')">Status history</button></div>
+          <div id="h-${c.id}"></div>
         </div>`).join('') : '<div class="empty">You have not submitted any complaints yet.</div>';
     } catch (err) { list.innerHTML = '<div class="msg err">' + esc(err.message) + '</div>'; }
   }

@@ -2,6 +2,7 @@ package com.smartcampus.complaint.controller;
 
 import com.smartcampus.complaint.dto.ComplaintRequest;
 import com.smartcampus.complaint.dto.ComplaintResponse;
+import com.smartcampus.complaint.dto.HistoryResponse;
 import com.smartcampus.complaint.security.AuthInterceptor;
 import com.smartcampus.complaint.service.ComplaintService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,6 +34,13 @@ public class ComplaintController {
     public List<ComplaintResponse> mine(HttpServletRequest request) {
         Long studentId = AuthInterceptor.session(request).userId();
         return complaintService.findByStudent(studentId).stream().map(ComplaintResponse::from).toList();
+    }
+
+    @GetMapping("/{id}/history")
+    public List<HistoryResponse> history(@PathVariable Long id, HttpServletRequest request) {
+        Long studentId = AuthInterceptor.session(request).userId();
+        complaintService.findForStudent(id, studentId);
+        return complaintService.timeline(id).stream().map(HistoryResponse::from).toList();
     }
 
     @GetMapping("/{id}")

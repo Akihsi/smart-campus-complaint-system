@@ -1,6 +1,7 @@
 package com.smartcampus.complaint.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 import java.time.LocalDateTime;
 
 @Entity
@@ -27,6 +28,11 @@ public class Complaint {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Status status = Status.SUBMITTED;
+
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'MEDIUM'")
+    @Column(nullable = false, length = 10)
+    private Priority priority = Priority.MEDIUM;
 
     @Column(name = "admin_remarks", length = 1000)
     private String adminRemarks;
@@ -81,6 +87,13 @@ public class Complaint {
         }
     }
 
+    public void changePriority(Priority next) {
+        if (next != null) {
+            this.priority = next;
+        }
+    }
+
+    public Priority getPriority() { return priority; }
     public Long getId() { return id; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }

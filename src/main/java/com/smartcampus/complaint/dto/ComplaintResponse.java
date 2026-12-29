@@ -13,6 +13,8 @@ public record ComplaintResponse(
         String location,
         String status,
         String statusLabel,
+        String priority,
+        String priorityLabel,
         String adminRemarks,
         String studentName,
         String studentRollNumber,
@@ -26,6 +28,7 @@ public record ComplaintResponse(
                 c.getCategory().name(), c.getCategory().getLabel(),
                 c.getLocation(),
                 c.getStatus().name(), c.getStatus().getLabel(),
+                c.getPriority().name(), c.getPriority().getLabel(),
                 c.getAdminRemarks(),
                 c.getStudent().getName(), c.getStudent().getRollNumber(),
                 c.getCreatedAt(), c.getUpdatedAt(), c.getResolvedAt());

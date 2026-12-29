@@ -37,6 +37,12 @@ validation, service-layer logic, plus API integration tests.
 * **Complaint:** 5 categories, timestamps, lifecycle `Submitted → In Progress → Resolved` (forward only).
 * **Admin:** dashboard metrics (Total / Submitted / In Progress / Resolved), filter by category & status, update status with remarks.
 
+## Added in V2
+* Admin keyword search and sorting (newest, oldest, most urgent).
+* Priority levels (Low, Medium, Urgent): chosen by the student, adjustable by the admin.
+* Status history timeline for students and admins.
+* Dashboard charts by category and priority.
+
 ## REST API
 | Method | Path | Who | Purpose |
 |---|---|---|---|
@@ -48,6 +54,8 @@ validation, service-layer logic, plus API integration tests.
 | GET | `/api/complaints/mine`, `/api/complaints/{id}` | student | Own history / detail |
 | GET | `/api/admin/complaints?category=&status=` | admin | List + filter |
 | PATCH | `/api/admin/complaints/{id}/status` | admin | Body `{"status":"IN_PROGRESS","remarks":"..."}` |
+| PATCH | `/api/admin/complaints/{id}/priority` | admin | Body `{"priority":"URGENT"}` |
+| GET | `/api/complaints/{id}/history`, `/api/admin/complaints/{id}/history` | student / admin | Status timeline |
 | GET | `/api/admin/stats` | admin | Dashboard numbers |
 
 Send the token as `Authorization: Bearer <token>`.

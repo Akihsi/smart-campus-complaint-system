@@ -1,5 +1,11 @@
 package com.smartcampus.complaint.dto;
 
-/** Dashboard metrics: Total, Submitted, In Progress, Resolved. */
-public record StatsResponse(long total, long submitted, long inProgress, long resolved) {
+import java.util.List;
+
+/** Dashboard metrics: status totals plus the data for the charts. */
+public record StatsResponse(long total, long submitted, long inProgress, long resolved,
+                            List<Count> byCategory, List<Count> byPriority) {
+
+    public record Count(String value, String label, long count) {
+    }
 }
