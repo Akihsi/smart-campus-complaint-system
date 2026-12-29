@@ -5,15 +5,18 @@
 <title>Admin Dashboard</title>
 <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
-<header class="top"><h1>🛠️ Admin Dashboard</h1>
+<body class="has-nav app admin">
+<header class="top"><h1><span class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11.5V17c3 2.500 9 2.500 12 0v-5.500"/></svg></span>Admin Dashboard</h1>
   <div class="who"><span id="who"></span><button class="ghost small" onclick="logout()">Log out</button></div></header>
 <main>
-  <div class="stats">
-    <div class="stat"><b id="s-total">–</b><span>Total</span></div>
-    <div class="stat"><b id="s-submitted" style="color:var(--s-sub)">–</b><span>Submitted</span></div>
-    <div class="stat"><b id="s-inProgress" style="color:var(--s-prog)">–</b><span>In Progress</span></div>
-    <div class="stat"><b id="s-resolved" style="color:var(--s-res)">–</b><span>Resolved</span></div>
+  <section class="hero" id="home">
+    <div><p class="hello" id="hello"></p><h2 id="name"></h2><p>Here's what needs your attention today.</p></div>
+  </section>
+  <div class="tiles">
+    <button type="button" class="tile t-all" data-v="" onclick="filterBy('')"><span>Total</span><b id="s-total">–</b></button>
+    <button type="button" class="tile t-sub" data-v="SUBMITTED" onclick="filterBy('SUBMITTED')"><span>Submitted</span><b id="s-submitted">–</b></button>
+    <button type="button" class="tile t-prog" data-v="IN_PROGRESS" onclick="filterBy('IN_PROGRESS')"><span>In Progress</span><b id="s-inProgress">–</b></button>
+    <button type="button" class="tile t-res" data-v="RESOLVED" onclick="filterBy('RESOLVED')"><span>Resolved</span><b id="s-resolved">–</b></button>
   </div>
 
   <div class="charts">
@@ -21,7 +24,7 @@
     <div class="card"><h2>By priority</h2><div id="c-priority"></div></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="complaints">
     <h2>Complaints</h2>
     <div class="filters">
       <div><label for="f-q">Search</label><input id="f-q" type="search" placeholder="Title, location, name, roll no." oninput="searchSoon()"></div>
@@ -36,11 +39,23 @@
     <div id="list" style="margin-top:16px"></div>
   </div>
 </main>
+<nav class="nav" aria-label="Sections">
+  <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</a>
+  <a class="fab" href="#f-q"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></span>Search</a>
+  <a href="#complaints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Complaints</a>
+</nav>
 <script src="/js/app.js"></script>
 <script>
   if (requireRole('ADMIN')) init();
 
+  function filterBy(status) {
+    document.getElementById('f-status').value = status;
+    load();
+    document.getElementById('complaints').scrollIntoView();
+  }
+
   async function init() {
+    greet();
     await fillSelect(document.getElementById('f-category'), '/api/meta/categories', 'All categories');
     await fillSelect(document.getElementById('f-status'), '/api/meta/statuses', 'All statuses');
     load();
@@ -74,6 +89,7 @@
     if (keyword) q.set('q', keyword);
     q.set('sort', document.getElementById('f-sort').value);
     const list = document.getElementById('list');
+    markSelected('.tile', st);
     try {
       const [items, stats] = await Promise.all([api('/api/admin/complaints?' + q), api('/api/admin/stats')]);
       if (request !== latest) return; // a newer search has replaced this one
